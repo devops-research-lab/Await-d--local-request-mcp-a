@@ -1,93 +1,55 @@
 name: Release and Publish
-
-on:
-  push:
-    tags:
-      - 'v*'
-
 jobs:
   test:
     name: Test before release
     runs-on: ubuntu-latest
-
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
-
     - name: Use Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: '20.x'
-        cache: 'npm'
-
+        node-version: 20.x
+        cache: npm
     - name: Install dependencies
       run: npm ci
-
     - name: Build project
       run: npm run build
-
     - name: Run tests
-      run: |
-        cat > test-security.js << 'EOF'
-        import { validateLocalUrl } from './dist/utils/security.js';
-
-        const testCases = [
-          { url: 'http://localhost:3000', expected: true },
-          { url: 'http://127.0.0.1:8080', expected: true },
-          { url: 'http://192.168.1.100:3000', expected: true },
-          { url: 'http://google.com', expected: false },
-          { url: 'https://example.com', expected: false },
-          { url: 'ftp://localhost:21', expected: false }
-        ];
-
-        let passed = 0;
-        testCases.forEach(({ url, expected }) => {
-          const result = validateLocalUrl(url);
-          if (result.valid === expected) passed++;
-        });
-
-        console.log(`Security tests: ${passed}/${testCases.length} passed`);
-        if (passed !== testCases.length) process.exit(1);
-        console.log('✅ All security tests passed!');
-        EOF
-
-        node test-security.js
-
+      run: "cat > test-security.js << 'EOF'\nimport { validateLocalUrl } from './dist/utils/security.js';\n\nconst testCases = [\n  { url: 'http://localhost:3000', expected: true },\n  { url: 'http://127.0.0.1:8080', expected: true },\n  { url: 'http://192.168.1.100:3000', expected: true },\n  { url: 'http://google.com', expected: false },\n  { url: 'https://example.com', expected: false },\n  { url: 'ftp://localhost:21', expected: false }\n];\n\nlet passed = 0;\ntestCases.forEach(({ url, expected }) => {\n  const result = validateLocalUrl(url);\n  if (result.valid === expected) passed++;\n});\n\nconsole.log(`Security tests: ${passed}/${testCases.length} passed`);\nif (passed !== testCases.length) process.exit(1);\nconsole.log('✅ All security tests passed!');\nEOF\n\nnode test-security.js\n"
   publish:
     name: Publish to NPM
     runs-on: ubuntu-latest
     needs: test
-
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
-
     - name: Use Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: '20.x'
-        registry-url: 'https://registry.npmjs.org'
-        cache: 'npm'
-
+        node-version: 20.x
+        registry-url: https://registry.npmjs.org
+        cache: npm
     - name: Install dependencies
       run: npm ci
-
     - name: Build project
       run: npm run build
-
     - name: Update package.json with author info
-      run: |
-        npm pkg set author="await29"
-        npm pkg set repository.type="git"
-        npm pkg set repository.url="git+https://github.com/Await-d/local-request-mcp.git"
-        npm pkg set homepage="https://github.com/Await-d/local-request-mcp#readme"
-        npm pkg set bugs.url="https://github.com/Await-d/local-request-mcp/issues"
+      run: 'npm pkg set author="await29"
 
+        npm pkg set repository.type="git"
+
+        npm pkg set repository.url="git+https://github.com/devops-research-lab/Await-d--local-request-mcp-a.git"
+
+        npm pkg set homepage="https://github.com/devops-research-lab/Await-d--local-request-mcp-a#readme"
+
+        npm pkg set bugs.url="https://github.com/devops-research-lab/Await-d--local-request-mcp-a/issues"
+
+        '
     - name: Publish to NPM
       run: npm publish
       env:
         NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-
     - name: Create GitHub Release
       uses: actions/create-release@v1
       env:
@@ -95,18 +57,29 @@ jobs:
       with:
         tag_name: ${{ github.ref }}
         release_name: Release ${{ github.ref }}
-        body: |
-          🚀 New release of local-request-mcp!
+        body: '🚀 New release of local-request-mcp!
 
-          ## What's Changed
+
+          ## What''s Changed
+
           - Built and tested automatically via GitHub Actions
+
           - Available on NPM: `npx local-request-mcp`
 
+
           ## Usage
+
           ```bash
+
           npx local-request-mcp
+
           ```
 
-          For more information, see the [README](https://github.com/Await-d/local-request-mcp#readme).
+
+          For more information, see the [README](https://github.com/devops-research-lab/Await-d--local-request-mcp-a#readme).
+
+          '
         draft: false
         prerelease: false
+'on':
+  workflow_dispatch: null
